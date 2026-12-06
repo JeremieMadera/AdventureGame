@@ -271,4 +271,60 @@ public class GrueCommandTests
 		Assert.DoesNotContain("A Grue devours you.", malformed);
 		Assert.Contains("You leave the dungeon.", malformed);
 	}
+
+	[Fact]
+	public void Goblin_TwoGuardedAttemptsWoundThenEndTheSession()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+			"GO NORTH", "GO EAST", "GO EAST", "QUIT");
+
+		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
+		Assert.True(entered >= 0);
+		int first = output.IndexOf("You are Wounded.", entered, StringComparison.Ordinal);
+		Assert.True(first > entered);
+		int remained = output.IndexOf("You remain in Workshop.", first, StringComparison.Ordinal);
+		Assert.True(remained > first);
+		int fatal = output.IndexOf("The Goblin attacks again. You have been defeated.",
+			remained, StringComparison.Ordinal);
+		Assert.True(fatal > remained);
+		Assert.DoesNotContain("You remain in Workshop.", output.Substring(fatal));
+		Assert.DoesNotContain("You leave the dungeon.", output);
+		Assert.DoesNotContain("A Grue devours you.", output);
+	}
+
+	[Fact]
+	public void Goblin_WoundThenSouthRetreatDoesNotDefeat()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+			"GO NORTH", "LOOK", "INVENTORY", "GO EAST", "GO SOUTH", "QUIT");
+
+		Assert.Contains("  Creature: Goblin", output);
+		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
+		Assert.True(entered >= 0);
+		int wounded = output.IndexOf("You are Wounded.", entered, StringComparison.Ordinal);
+		Assert.True(wounded > entered);
+		int returned = output.IndexOf("You move SOUTH to Storage.", wounded, StringComparison.Ordinal);
+		Assert.True(returned > wounded);
+		Assert.DoesNotContain("You have been defeated.", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Goblin_LookAndInventoryDoNotTriggerAnAttack()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+			"GO NORTH", "LOOK", "INVENTORY", "GO SOUTH", "QUIT");
+
+		Assert.Contains("  Creature: Goblin", output);
+		Assert.Contains("You move SOUTH to Storage.", output);
+		Assert.DoesNotContain("You are Wounded.", output);
+		Assert.DoesNotContain("You have been defeated.", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
 }

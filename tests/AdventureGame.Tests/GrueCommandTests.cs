@@ -135,7 +135,7 @@ public class GrueCommandTests
 		Assert.DoesNotContain("You leave the dungeon.", absent);
 
 		string malformed = Play("GO EAST", "GO NORTH", "USE", "GO SOUTH", "QUIT");
-		Assert.Contains("Use USE followed by an item name.", malformed);
+		Assert.Contains("Use USE <object> [ON <target>].", malformed);
 		Assert.Contains("You move SOUTH to Gallery.", malformed);
 		Assert.DoesNotContain("A Grue devours you.", malformed);
 		Assert.Contains("You leave the dungeon.", malformed);
@@ -326,5 +326,75 @@ public class GrueCommandTests
 		Assert.DoesNotContain("You are Wounded.", output);
 		Assert.DoesNotContain("You have been defeated.", output);
 		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Items_PotionHealsAndWeaponDefeatOpensTheGuardedExit()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+			"INTERACT LEVER", "GO NORTH", "GO EAST", "TAKE POTION",
+			"USE POTION", "USE WEAPON ON GOBLIN", "GO EAST", "INVENTORY", "QUIT");
+
+		int wounded = output.IndexOf("You are Wounded.", StringComparison.Ordinal);
+		int healed = output.IndexOf("You drink the Potion and recover. You are Healthy.", StringComparison.Ordinal);
+		int defeated = output.IndexOf("The Goblin is defeated.", StringComparison.Ordinal);
+		int entered = output.IndexOf("You move EAST to Inner Hall.", StringComparison.Ordinal);
+		Assert.True(wounded >= 0);
+		Assert.True(healed > wounded);
+		Assert.True(defeated > healed);
+		Assert.True(entered > defeated);
+		Assert.DoesNotContain("A Grue devours you.", output);
+		Assert.DoesNotContain("You have been defeated.", output);
+		Assert.DoesNotContain("  - Potion:", output.Substring(entered));
+		Assert.Contains("  - Weapon:", output.Substring(entered));
+		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Items_HealthyPotionAndUnavailableNamedTargetHaveNoEffect()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+			"USE WEAPON ON GOBLIN", "INTERACT LEVER", "GO NORTH", "TAKE POTION",
+			"USE POTION", "INVENTORY", "QUIT");
+
+		Assert.Contains("There is no matching Goblin here. Nothing happens.", output);
+		Assert.Contains("You are already Healthy. The Potion is not needed.", output);
+		Assert.Contains("  - Potion:", output);
+		Assert.DoesNotContain("You are Wounded.", output);
+		Assert.DoesNotContain("You have been defeated.", output);
+	}
+
+	[Fact]
+	public void Items_TargetedUseSyntaxAndDarknessPrecedence()
+	{
+		UseCommand command = new UseCommand();
+		Assert.True(command.HasValidArguments(new[] { "USE", "IRON", "SWORD", "on", "CAVE", "GOBLIN" }, out _));
+		Assert.True(UseCommand.TryParseArguments("IRON SWORD on CAVE GOBLIN", out string item, out string? target));
+		Assert.Equal("IRON SWORD", item);
+		Assert.Equal("CAVE GOBLIN", target);
+		Assert.False(command.HasValidArguments(new[] { "USE", "WEAPON", "ON" }, out _));
+		Assert.False(command.HasValidArguments(new[] { "USE", "ON", "GOBLIN" }, out _));
+		Assert.False(command.HasValidArguments(new[] { "USE", "WEAPON", "ON", "GOBLIN", "ON", "OTHER" }, out _));
+		string malformed = Play("GO EAST", "GO NORTH", "USE WEAPON ON", "QUIT");
+		Assert.DoesNotContain("A Grue devours you.", malformed);
+		string unsafeUse = Play("GO EAST", "GO NORTH", "USE WEAPON ON GOBLIN", "QUIT");
+		Assert.Contains("A Grue devours you.", unsafeUse);
+		string targetedLamp = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "USE LAMP", "USE LAMP ON GOBLIN", "QUIT");
+		Assert.Contains("A Grue devours you.", targetedLamp);
+	}
+
+	[Fact]
+	public void Items_UnlitUnsafeUseIsInterruptedBeforeItsNormalEffect()
+	{
+		string output = Play("GO EAST", "GO NORTH", "USE POTION", "QUIT");
+
+		Assert.Contains("A Grue devours you. You have been defeated.", output);
+		Assert.DoesNotContain("You are not carrying POTION.", output);
+		Assert.DoesNotContain("You drink the Potion", output);
+		Assert.DoesNotContain("You leave the dungeon.", output);
 	}
 }

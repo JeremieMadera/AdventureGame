@@ -2,13 +2,14 @@ using System;
 
 namespace AdventureGame;
 
-public class Lever
+public class Lever : IInteractable
 {
 	public string Name { get; }
 	public Room Source { get; }
 	public Room Destination { get; }
 	public string Direction { get; }
 	public bool IsActivated => ReferenceEquals(Source.GetNeighbor(Direction), Destination);
+	public string Status => IsActivated ? "activated" : "inactive";
 
 	public Lever(string name, Room source, Room destination, string direction)
 	{
@@ -43,5 +44,10 @@ public class Lever
 		Source.Connect(Direction, Destination);
 		message = $"You pull the {Name}. A new passage opens to the {Direction}.";
 		return true;
+	}
+
+	public bool TryInteract(out string message)
+	{
+		return TryActivate(out message);
 	}
 }

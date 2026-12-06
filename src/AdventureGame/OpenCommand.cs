@@ -20,15 +20,15 @@ public class OpenCommand : ICommand
 
 	public void Execute(Player player, string target)
 	{
-		Door? door = player.CurrentRoom.FindDoor(target);
+		IOpenable? openable = player.CurrentRoom.FindOpenable(target);
 
-		if (door is null)
+		if (openable is null)
 		{
 			Console.WriteLine($"There is no {target} to open in {player.CurrentRoom.Name}.");
 			return;
 		}
 
-		door.TryOpen(player, out string message);
+		openable.TryOpen(player, out string message);
 		Console.WriteLine(message);
 	}
 

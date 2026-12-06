@@ -2,7 +2,7 @@ using System;
 
 namespace AdventureGame;
 
-public class Door
+public class Door : IOpenable
 {
 	private readonly Item? _requiredKey;
 

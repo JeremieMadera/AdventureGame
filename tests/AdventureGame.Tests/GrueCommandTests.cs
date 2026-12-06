@@ -213,4 +213,62 @@ public class GrueCommandTests
 		Assert.DoesNotContain("A Grue devours you.", malformed);
 		Assert.Contains("You leave the dungeon.", malformed);
 	}
+
+	[Fact]
+	public void Lever_PassageAppearsOnlyAfterInteractionAndPersists()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "GO NORTH",
+			"INTERACT LEVER", "LOOK", "GO NORTH", "GO SOUTH", "INTERACT LEVER",
+			"GO WEST", "INVENTORY", "GO EAST", "LOOK", "QUIT");
+
+		int missing = output.IndexOf("There is no exit NORTH from Storage.", StringComparison.Ordinal);
+		int opened = output.IndexOf("You pull the Lever. A new passage opens to the NORTH.", StringComparison.Ordinal);
+		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
+		int returned = output.IndexOf("You move SOUTH to Storage.", StringComparison.Ordinal);
+		int repeated = output.IndexOf("The Lever has already opened the passage.", StringComparison.Ordinal);
+
+		Assert.True(missing >= 0);
+		Assert.True(opened > missing);
+		Assert.True(entered > opened);
+		Assert.True(returned > entered);
+		Assert.True(repeated > returned);
+
+		int crossedDoor = output.IndexOf("You move WEST to Gallery.", repeated, StringComparison.Ordinal);
+		Assert.True(crossedDoor > repeated);
+		int openDoor = output.IndexOf("  EAST door: Iron Door (open)", crossedDoor, StringComparison.Ordinal);
+		Assert.True(openDoor > crossedDoor);
+		int keyCarried = output.IndexOf(
+			"  - Iron Key: A cold iron key with a square bow.", crossedDoor, StringComparison.Ordinal);
+		Assert.True(keyCarried > openDoor);
+		int reenteredStorage = output.IndexOf("You move EAST to Storage.", keyCarried, StringComparison.Ordinal);
+		Assert.True(reenteredStorage > keyCarried);
+
+		Assert.Contains("Mechanism: Lever (inactive)", output);
+		Assert.Contains("Mechanism: Lever (activated)", output);
+		Assert.Contains("NORTH: Workshop", output);
+		Assert.DoesNotContain("A Grue devours you.", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Interact_MalformedIsSafeButWellFormedIsFatalInDarkness()
+	{
+		string fatal = Play("GO EAST", "GO NORTH", "INTERACT LEVER", "QUIT");
+		Assert.Contains("A Grue devours you.", fatal);
+		Assert.DoesNotContain("You cannot interact with LEVER here.", fatal);
+		Assert.DoesNotContain("You pull the Lever.", fatal);
+		Assert.DoesNotContain("You leave the dungeon.", fatal);
+
+		string unavailable = Play("GO EAST", "GO NORTH", "INTERACT MICROPHONE", "QUIT");
+		Assert.Contains("A Grue devours you.", unavailable);
+		Assert.DoesNotContain("You cannot interact with MICROPHONE here.", unavailable);
+
+		string malformed = Play("GO EAST", "GO NORTH", "INTERACT", "GO SOUTH", "QUIT");
+		Assert.Contains("Use INTERACT followed by an object name.", malformed);
+		Assert.Contains("You move SOUTH to Gallery.", malformed);
+		Assert.DoesNotContain("A Grue devours you.", malformed);
+		Assert.Contains("You leave the dungeon.", malformed);
+	}
 }

@@ -247,6 +247,11 @@ public class Room
 		return null;
 	}
 
+	public bool RemoveGoblin(Goblin goblin)
+	{
+		return _goblins.Remove(goblin);
+	}
+
 	private void SetNeighbor(string direction, Room neighbor)
 	{
 		switch (direction)

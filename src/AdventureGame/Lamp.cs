@@ -21,4 +21,16 @@ public class Lamp : Item
 			? "The Lamp is now off."
 			: "The Lamp is now off." + Environment.NewLine + "The room falls dark.";
 	}
+
+	public override bool TryUse(Player player, string? target, out string message)
+	{
+		if (target is not null)
+		{
+			message = "The Lamp does not accept a target.";
+			return false;
+		}
+
+		message = Toggle(player);
+		return true;
+	}
 }

@@ -10,11 +10,16 @@ public class Program
 	public static void Main()
 	{
 		Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
+		Room cellar = new Room("Cellar", "A cool stone cellar lined with empty barrels.");
 		Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
 		Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.", false);
 
 		entrance.Connect(EAST, gallery);
+		entrance.Connect(SOUTH, cellar);
 		gallery.Connect(NORTH, archive);
+
+		Door woodenDoor = new Door("Wooden Door");
+		entrance.AttachDoor(SOUTH, woodenDoor);
 
 		Room storage = new Room("Storage", "A small storeroom with stacked wooden crates.");
 		gallery.Connect(EAST, storage);
@@ -70,13 +75,14 @@ public class Program
 			new InventoryCommand(),
 			new UseCommand(),
 			new OpenCommand(),
-			new InteractCommand()
+			new InteractCommand(),
+			new MapCommand()
 		};
 
 		Console.WriteLine("Adventure Game — Treasure and Victory");
 		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
 			$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-			$"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
+			$"{INTERACT} <object name>, {INVENTORY}, {MAP}, {QUIT}.");
 
 		ShowRoom(player);
 
@@ -89,7 +95,7 @@ public class Program
 			{
 				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
 					$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-					$"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
+					$"{INTERACT} <object name>, {INVENTORY}, {MAP}, or {QUIT}.");
 				continue;
 			}
 
@@ -115,7 +121,7 @@ public class Program
 			{
 				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
 					$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-					$"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
+					$"{INTERACT} <object name>, {INVENTORY}, {MAP}, or {QUIT}.");
 				continue;
 			}
 
